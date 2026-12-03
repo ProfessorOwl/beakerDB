@@ -5,7 +5,7 @@
 <p align="center">
 <a><img src=https://badgen.net/badge/Licence/CC%20BY-NC-SA%204.0></a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">
 
-*beakerDB* is a database for chemicals for use in small to medium-sized groups, for example in scientific groups or schools. It uses *sqlite* as its database backend.
+*beakerDB* is a database for chemicals that makes inventory management in your lab a piece of cake. Use a barcode scanner and custom barcodes to quickly go around when doing an inventory and add, update, or archive the chemicals you have.
 
 *beakerDB* currently has the following features that enhance it beyond using a plain excel table:
 - Quickly catalogue chemicals using a **barcode scanner** for searching and creating new entries
@@ -16,6 +16,10 @@
 - Connect chemicals with a **safety sheet** from [GESTIS](https://gestis-database.dguv.de/)
 - Manage **masterdata** to keep your suppliers, manufacturers, rooms and buildings in order
 - **Track usage** of your chemicals using an editable usage history in a graph and a table 
+
+> [!NOTE]
+> *beakerDB* is currently primarily to be used by one person at a time. This is because it uses SQLite as its database backend, which can sometimes cause errors when to people want to write to it at the same time. 
+> The easiest way to let multiple people use the same database at the moment is to put the project on a network drive or cloud, so everyone executing the project uses the same database. Your ``.venv`` folder should be kept locally, however!
 
 ## Installation
 
