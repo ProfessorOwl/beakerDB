@@ -2585,7 +2585,7 @@ def get_callbacks(app):
             tuple[Literal[True] | NoUpdate, str | NoUpdate]: Sets the state of property ``opened`` from ``modal_update_history`` to ``True`` and update ``cache_version`` with the current version
 
         """
-        print(cache_json, type(cache_json))
+
         if ctx.triggered_id == "button_update_history":
             return True, no_update
 
