@@ -3,7 +3,9 @@ import dash_mantine_components as dmc
 import dash_ag_grid as dag
 from dash_extensions import EventListener
 from dash_iconify import DashIconify
-
+from markdown2dash import parse
+from markdown2dash.src.renderer import DashRenderer
+from typing import Literal
 
 import icons
 import functions
@@ -12,6 +14,14 @@ from default_values import VERSION, DEFAULT_SETTINGS
 from i18n import i18n
 
 i18n.load_from_file("locales/de.yaml", "de")
+
+
+# NOTE - Monkey Patch markdown2dash to stop headings from generating an ID. Duplicate headings would cause an error otherwise.
+def heading(self, text: str, level: Literal[1, 2, 3, 4, 5, 6]):
+    return dmc.Title(text, order=level)
+
+
+DashRenderer.heading = heading.__get__(DashRenderer)
 
 # left part of the screen which contains the button row at the top and the main table beneath it
 left_window = html.Div(
@@ -851,6 +861,15 @@ modal_settings = dmc.Stack(
                 dmc.Title(i18n.get("Settings"), order=2),
                 dmc.Group(
                     [
+                        comp.ActionIconClicks(
+                            DashIconify(icon=icons.information, height=24),
+                            id="button_update_history",
+                            variant="light",
+                        ),
+                        dmc.Tooltip(
+                            label=i18n.get("Changelog"),
+                            target="#button_update_history",
+                        ),
                         comp.Version(VERSION).text(),
                         comp.Version(VERSION).badge(),
                     ],
@@ -1238,7 +1257,13 @@ modal_confirm_delete = dmc.Stack(
         ),
     ]
 )
+with open("CHANGELOG.md") as f:
+    md = f.read()
 
+modal_update_history = dmc.Stack(
+    [dmc.Title(i18n.get("Changelog")), dmc.ScrollAreaAutosize(parse(md), mah="80vh")],  # type: ignore
+    px="xl",
+)
 
 mantine_provider = dmc.MantineProvider(
     [
@@ -1246,6 +1271,7 @@ mantine_provider = dmc.MantineProvider(
         dcc.Store(id="cache_masterdata"),
         dcc.Store(id="cache_settings", storage_type="local"),
         dcc.Store(id="cache_current_database"),
+        dcc.Store(id="cache_version", storage_type="local"),
         dcc.Interval(
             id="interval_backup_frequency",
             disabled=True,
@@ -1328,6 +1354,14 @@ mantine_provider = dmc.MantineProvider(
         dmc.Modal(
             modal_confirm_delete,
             id="modal_confirm_delete",
+            centered=True,
+            withCloseButton=False,
+            opened=False,
+        ),
+        dmc.Modal(
+            modal_update_history,
+            id="modal_update_history",
+            size="85%",
             centered=True,
             withCloseButton=False,
             opened=False,
