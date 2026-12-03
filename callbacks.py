@@ -26,7 +26,7 @@ from typing import TypedDict, Any, Literal
 
 import icons
 from i18n import i18n
-from default_values import DEFAULT_SETTINGS, TODAY, LANG
+from default_values import DEFAULT_SETTINGS, TODAY, LANG, VERSION
 
 
 class Detail(TypedDict):
@@ -2558,8 +2558,44 @@ def get_callbacks(app):
         Returns:
             tuple: 2 Outputs
         """
+
         if value == "":
             return True, ""
         else:
             value = value.rjust(6, "0")
             return False, f"https://gestis.dguv.de/data?name={value}"
+
+    @app.callback(
+        Output("modal_update_history", "opened"),
+        Output("cache_version", "data"),
+        Input("button_update_history", "n_clicks"),
+        State("cache_version", "data"),
+        prevent_initial_call=False,
+    )
+    def open_update_history(
+        n_clicks: int, cache_json: str
+    ) -> tuple[Literal[True] | NoUpdate, str | NoUpdate]:
+        """Evauluate the cache ``cache_version`` to open the changelog in ``modal_update_history`` after an update or manually open it with the button ``button_update_history``
+
+        Args:
+            n_clicks (int): dummy input to trigger the callback when ``button_update_history`` is clicked
+            cache_json (str): a string containing the version of the last opened app, e.g. "v1.1.7"
+
+        Returns:
+            tuple[Literal[True] | NoUpdate, str | NoUpdate]: Sets the state of property ``opened`` from ``modal_update_history`` to ``True`` and update ``cache_version`` with the current version
+
+        """
+        print(cache_json, type(cache_json))
+        if ctx.triggered_id == "button_update_history":
+            return True, no_update
+
+        if cache_json is None:
+            return True, json.dumps(VERSION)
+
+        cache = json.loads(cache_json)
+
+        if cache != VERSION:
+            cache = VERSION
+            return True, json.dumps(cache)
+        else:
+            return no_update, no_update
