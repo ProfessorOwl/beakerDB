@@ -1,4 +1,13 @@
+import certifi
+import datetime as dt
+import dash_mantine_components as dmc
+from github import Github
+import json
+from os import PathLike
 import pandas as pd
+from pathlib import Path
+import platform
+import shutil
 from sqlalchemy import (
     create_engine,
     ForeignKey,
@@ -13,17 +22,10 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Session
 from sqlalchemy.engine import Engine
-from pathlib import Path
-from os import PathLike
+import time
 
-import shutil
-import platform
-import datetime as dt
-import json
-import dash_mantine_components as dmc
-from github import Github
 import requests
-import certifi
+
 
 from i18n import i18n
 
@@ -677,6 +679,29 @@ def get_amount_chart_data(barcode: str) -> list[dict]:
 
     data.sort(key=lambda i: i["date"])
     return data
+
+
+def convert_amount_date_to_unix(row_data: list[dict]) -> list[dict]:
+    """Converts the ``rowData`` object from the amount history table so that the ``date`` items only contain unix timecodes. It skips dates with empty strings.
+
+    Args:
+        row_data (list[dict]): ``rowData`` dict from the amount history table.
+
+    Returns:
+        list[dict]: ``rowData`` dict with every date as unix style timecode. Doesn't contain dates with empty strings.
+    """
+
+    new_data = [
+        {
+            **item,
+            "date": time.mktime(dt.date.fromisoformat(item["date"]).timetuple()),
+        }
+        for item in row_data
+        if item.get("date") != ""
+    ]
+    new_data.sort(key=lambda i: i["date"])
+
+    return new_data
 
 
 def get_unit(id: int) -> str:

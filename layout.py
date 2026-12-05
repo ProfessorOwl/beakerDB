@@ -1075,6 +1075,8 @@ modal_linechart_amount = dmc.Grid(
                         },
                         data=[],
                         h=400,
+                        xAxisProps={"type": "number", "domain": ["dataMin", "dataMax"]},
+                        # valueFormatter={"function": "formatNumberIntl"},
                     ),
                 ]
             ),

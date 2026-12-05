@@ -1,4 +1,4 @@
-from dash_iconify import DashIconify
+import base64
 from dash import (
     Input,
     Output,
@@ -13,20 +13,21 @@ from dash import (
     dcc,
 )
 from dash.exceptions import PreventUpdate
+from dash_iconify import DashIconify
+import dash_mantine_components as dmc
+import datetime as dt
+import time
 import json
 import pandas as pd
-import functions
-
-import uuid
-import base64
 from pathlib import Path
-import dash_mantine_components as dmc
 import platform
 from typing import TypedDict, Any, Literal
+import uuid
 
-import icons
-from i18n import i18n
 from default_values import DEFAULT_SETTINGS, TODAY, LANG, VERSION
+from i18n import i18n
+import icons
+import functions
 
 
 class Detail(TypedDict):
@@ -2100,6 +2101,8 @@ def get_callbacks(app):
 
         row_data_sorted = sorted(row_data, key=lambda i: i["date"], reverse=True)
 
+        row_data_unix = functions.convert_amount_date_to_unix(row_data_sorted)
+
         amount_history_table_column_defs = Patch()
         amount_history_table_column_defs[-1].update(
             {
@@ -2122,7 +2125,7 @@ def get_callbacks(app):
 
         return (
             True,
-            row_data,
+            row_data_unix,
             row_data_sorted,
             json.dumps({"old": row_data_sorted, "new": row_data_sorted}),
             amount_history_table_column_defs,
@@ -2180,11 +2183,16 @@ def get_callbacks(app):
 
         # Display a reference line at the selected date
         if selected_rows != [] and selected_rows is not None:
-            reference_lines = [
-                {
-                    "x": selected_rows[0]["date"],
-                }
-            ]
+            if selected_rows[0]["date"] != "":
+                reference_lines = [
+                    {
+                        "x": time.mktime(
+                            dt.date.fromisoformat(selected_rows[0]["date"]).timetuple()
+                        ),
+                    }
+                ]
+            else:
+                reference_lines = []
         else:
             reference_lines = []
 
@@ -2271,15 +2279,18 @@ def get_callbacks(app):
         )
 
         row_data_sorted = sorted(row_data, key=lambda i: i["date"])
+
         sparkline_data = [i[i18n.get("Amount")] for i in row_data_sorted]
         is_add_disabled = (
             True if dates.count("") >= 2 or blank_row in row_data else False
         )
         display_tooltip_add = "block" if is_add_disabled else "none"
 
+        row_data_unix = functions.convert_amount_date_to_unix(row_data_sorted)
+
         return (
             row_data,
-            row_data_sorted,
+            row_data_unix,
             reference_lines,
             selected_rows,
             sparkline_data,
