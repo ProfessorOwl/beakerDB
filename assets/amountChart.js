@@ -55,7 +55,7 @@ dmcfuncs.chartTooltip = ({ label, payload }, { lang } = {}) => {
         payload.flatMap((item, index) => [
           React.createElement(
             dmc.GridCol,
-            { key: `icon-${index}`, span: 1.5 },
+            { key: `icon-${index}`, span: "content" },
             React.createElement(iconify.DashIconify, {
               icon: "mdi:circle",
               color: item.color,
@@ -64,7 +64,7 @@ dmcfuncs.chartTooltip = ({ label, payload }, { lang } = {}) => {
           ),
           React.createElement(
             dmc.GridCol,
-            { key: `name-${index}`, span: 6.5 },
+            { key: `name-${index}`, span: "content" },
             React.createElement(
               dmc.Text,
               { fz: "sm" },
@@ -73,7 +73,7 @@ dmcfuncs.chartTooltip = ({ label, payload }, { lang } = {}) => {
           ),
           React.createElement(
             dmc.GridCol,
-            { key: `value-${index}`, span: 4 },
+            { key: `value-${index}`, span: "content" },
             React.createElement(
               dmc.Text,
               { fz: "sm", ta: "right" },
