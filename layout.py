@@ -9,6 +9,7 @@ from typing import Literal
 
 import icons
 import functions
+from cli import args
 import components as comp
 from default_values import VERSION, DEFAULT_SETTINGS
 from i18n import i18n
@@ -1075,8 +1076,20 @@ modal_linechart_amount = dmc.Grid(
                         },
                         data=[],
                         h=400,
-                        xAxisProps={"type": "number", "domain": ["dataMin", "dataMax"]},
-                        # valueFormatter={"function": "formatNumberIntl"},
+                        xAxisProps={
+                            "type": "number",
+                            "domain": ["dataMin", "dataMax"],
+                            "tickFormatter": {
+                                "function": "formatNumber",
+                                "options": {"lang": args.language},
+                            },
+                        },
+                        tooltipProps={
+                            "content": {
+                                "function": "chartTooltip",
+                                "options": {"lang": args.language},
+                            }
+                        },
                     ),
                 ]
             ),
