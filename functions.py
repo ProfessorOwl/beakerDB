@@ -704,6 +704,55 @@ def convert_amount_date_to_unix(row_data: list[dict]) -> list[dict]:
     return new_data
 
 
+def extrapolate_amount_to_zero(row_data: list[dict]) -> tuple:
+    """Extrapolates the given ``row_data`` containing the amount history. Returns a ``referenceAreas`` list for a ``dmc.LineChart`` component that shows the predicted area and returns the ``row_data`` with the coordinate appended for when the amount reaches 0.
+
+    Args:
+        row_data (list[dict]): ``rowData`` dict from the amount history table. The date must be in unix format.
+
+    Returns:
+        tuple: contains the ``referenceAreas`` list for the amount history chart and the ``rowData`` dict with the 0-point appended.
+    """
+
+    last_highest_value = last_value = row_data[-1]
+
+    for i in reversed(row_data):
+        if i[i18n.get("Amount")] is None:
+            continue
+        if last_highest_value[i18n.get("Amount")] is None:
+            continue
+
+        if i[i18n.get("Amount")] >= last_highest_value[i18n.get("Amount")]:
+            last_highest_value = i
+        else:
+            break
+
+    if last_highest_value[i18n.get("Amount")] == last_value[i18n.get("Amount")]:
+        reference_areas = []
+    else:
+        # equation for linear function: y = mx + b <=> x = (y-b) / m
+        m = (
+            last_value[i18n.get("Amount")] - last_highest_value[i18n.get("Amount")]
+        ) / (last_value["date"] - last_highest_value["date"])
+        reference_areas = [
+            {
+                "x1": last_value["date"],
+                "x2": -last_value[i18n.get("Amount")] / m + last_value["date"],
+                "color": "red.3",
+                "label": i18n.get("Prediction"),
+            }
+        ]
+        row_data.append(
+            {
+                "date": reference_areas[0]["x2"],
+                i18n.get("Amount"): 0,
+                "predicted": True,
+            }
+        )
+
+    return reference_areas, row_data
+
+
 def get_unit(id: int) -> str:
     """Returns the unit corresponding to ``id``
 

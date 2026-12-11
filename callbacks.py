@@ -2073,6 +2073,7 @@ def get_callbacks(app):
         Output("amount_history_table", "rowData"),
         Output("cache_amount", "data", allow_duplicate=True),
         Output("amount_history_table", "columnDefs"),
+        Output("chart_amount", "referenceAreas"),
         Input("wrapper_sparkline_amount", "n_clicks"),
         State("cache_amount", "data"),
         State("main_table", "selectedRows"),
@@ -2090,8 +2091,9 @@ def get_callbacks(app):
             selected_rows (list[dict]): selected rows in the main table
 
         Returns:
-            tuple: 4 Outputs. Sets the property ``opened`` to ``True`` and outputs the data for the amount chart and the amount table. Saves the current data to ``cache_amount``
+            tuple: 6 Outputs
         """
+
         if cache_json != None:
             cache = json.loads(cache_json)
             row_data = sorted(cache["new"], key=lambda i: i["date"])
@@ -2102,6 +2104,10 @@ def get_callbacks(app):
         row_data_sorted = sorted(row_data, key=lambda i: i["date"], reverse=True)
 
         row_data_unix = functions.convert_amount_date_to_unix(row_data_sorted)
+
+        reference_areas, row_data_unix = functions.extrapolate_amount_to_zero(
+            row_data_unix
+        )
 
         amount_history_table_column_defs = Patch()
         amount_history_table_column_defs[-1].update(
@@ -2129,6 +2135,7 @@ def get_callbacks(app):
             row_data_sorted,
             json.dumps({"old": row_data_sorted, "new": row_data_sorted}),
             amount_history_table_column_defs,
+            reference_areas,
         )
 
     @app.callback(
@@ -2142,6 +2149,7 @@ def get_callbacks(app):
         Output("amount_history_table", "columnDefs", allow_duplicate=True),
         Output("amount_history_btn_add", "disabled"),
         Output("tooltip_amount_history_btn_add", "display"),
+        Output("chart_amount", "referenceAreas", allow_duplicate=True),
         Input("amount_history_btn_delete", "n_clicks"),
         Input("amount_history_btn_add", "n_clicks"),
         Input("amount_history_btn_reset", "n_clicks"),
@@ -2171,7 +2179,7 @@ def get_callbacks(app):
             cache_json (str): a string containg a dict on key "old" with the unchanged ``rowData`` and "new" with the new information
 
         Returns:
-            tuple: 10 Outputs
+            tuple: 11 Outputs
         """
 
         cache: dict = json.loads(cache_json)
@@ -2288,6 +2296,10 @@ def get_callbacks(app):
 
         row_data_unix = functions.convert_amount_date_to_unix(row_data_sorted)
 
+        reference_areas, row_data_unix = functions.extrapolate_amount_to_zero(
+            row_data_unix
+        )
+
         return (
             row_data,
             row_data_unix,
@@ -2299,6 +2311,7 @@ def get_callbacks(app):
             disabled_dates,
             is_add_disabled,
             display_tooltip_add,
+            reference_areas,
         )
 
     @app.callback(
