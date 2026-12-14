@@ -24,6 +24,7 @@ import platform
 from typing import TypedDict, Any, Literal
 import uuid
 
+from cli import args
 from default_values import DEFAULT_SETTINGS, TODAY, LANG, VERSION
 from i18n import i18n
 import icons
@@ -87,7 +88,7 @@ def get_callbacks(app):
                 dict(): a dataframe converted to a dict via "records" orient
         """
 
-        return functions.get_main_table().to_dict("records")
+        return functions.get_main_table(args.language).to_dict("records")
 
     @app.callback(
         Output("input_barcode", "value"),
@@ -442,7 +443,7 @@ def get_callbacks(app):
             functions.Inventory,
         )
 
-        df = functions.get_main_table()
+        df = functions.get_main_table(args.language)
 
         return (df.to_dict("records"), messages, hide_sparkline, amount_data, None)
 
@@ -485,7 +486,7 @@ def get_callbacks(app):
 
             # Use the global dataframe, so that the table keeps changed after a pagerefresh or on another computer
             global df
-            df = functions.get_main_table()
+            df = functions.get_main_table(args.language)
             return (
                 df.to_dict("records"),
                 [
@@ -850,7 +851,7 @@ def get_callbacks(app):
         )
 
         global df  # Use the global dataframe, so that the table keeps changed after a pagerefresh or on another computer
-        df = functions.get_main_table()
+        df = functions.get_main_table(args.language)
         return (
             df.to_dict("records"),
             messages,
@@ -2064,7 +2065,7 @@ def get_callbacks(app):
         return (
             False,
             json.dumps(""),
-            functions.get_main_table().to_dict("records"),
+            functions.get_main_table(args.language).to_dict("records"),
         )
 
     @app.callback(
@@ -2456,7 +2457,7 @@ def get_callbacks(app):
         # The left section of the input field is a tell that the archive is not enabled.
         # Otherwise it displays the archive icon
         if not left_section:
-            df = functions.get_main_table(is_archived=True)
+            df = functions.get_main_table(args.language, is_archived=True)
             return (
                 DashIconify(
                     icon=icons.archive,
@@ -2478,7 +2479,7 @@ def get_callbacks(app):
                 [{"barcode": ""}],
             )
         else:
-            df = functions.get_main_table()
+            df = functions.get_main_table(args.language)
             return (
                 None,
                 DashIconify(
@@ -2524,7 +2525,7 @@ def get_callbacks(app):
         # The button should then put the entry out of archive
         if left_section:
             functions.archive_row(barcode, False)
-            df = functions.get_main_table(is_archived=True)
+            df = functions.get_main_table(args.language, is_archived=True)
             message = [
                 dict(
                     title=i18n.get("Restored"),
@@ -2546,7 +2547,7 @@ def get_callbacks(app):
         # With no icon in left section, it should archive entries instead
         else:
             functions.archive_row(barcode, True)
-            df = functions.get_main_table()
+            df = functions.get_main_table(args.language)
             message = [
                 dict(
                     title=i18n.get("Archived"),
