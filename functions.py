@@ -758,13 +758,12 @@ def convert_amount_history_to_row_data(amount_history: list | dict) -> list[dict
     # Check if the amount format is in the list style of v1.0.2 or before. Convert it if necessary.
     if isinstance(amount_history, list):
         data = [
-            {"date": i[0], i18n.get("Amount"): i[1], "unit": i[2] if len(i) > 2 else ""}
+            {"date": i[0], "amount": i[1], "unit": i[2] if len(i) > 2 else ""}
             for i in amount_history
         ]
     else:
         data = [
-            {"date": k, i18n.get("Amount"): v[0], "unit": v[1]}
-            for k, v in amount_history.items()
+            {"date": k, "amount": v[0], "unit": v[1]} for k, v in amount_history.items()
         ]
     return data
 
@@ -805,27 +804,27 @@ def extrapolate_amount_to_zero(row_data: list[dict]) -> tuple:
     last_highest_value = last_value = row_data[-1]
 
     for i in reversed(row_data):
-        if i[i18n.get("Amount")] is None:
+        if i["amount"] is None:
             continue
-        if last_highest_value[i18n.get("Amount")] is None:
+        if last_highest_value["amount"] is None:
             continue
 
-        if i[i18n.get("Amount")] >= last_highest_value[i18n.get("Amount")]:
+        if i["amount"] >= last_highest_value["amount"]:
             last_highest_value = i
         else:
             break
 
-    if last_highest_value[i18n.get("Amount")] == last_value[i18n.get("Amount")]:
+    if last_highest_value["amount"] == last_value["amount"]:
         reference_areas = []
     else:
         # equation for linear function: y = mx + b <=> x = (y-b) / m
-        m = (
-            last_value[i18n.get("Amount")] - last_highest_value[i18n.get("Amount")]
-        ) / (last_value["date"] - last_highest_value["date"])
+        m = (last_value["amount"] - last_highest_value["amount"]) / (
+            last_value["date"] - last_highest_value["date"]
+        )
         reference_areas = [
             {
                 "x1": last_value["date"],
-                "x2": -last_value[i18n.get("Amount")] / m + last_value["date"],
+                "x2": -last_value["amount"] / m + last_value["date"],
                 "color": "red.3",
                 "label": i18n.get("Prediction"),
             }
@@ -833,7 +832,7 @@ def extrapolate_amount_to_zero(row_data: list[dict]) -> tuple:
         row_data.append(
             {
                 "date": reference_areas[0]["x2"],
-                i18n.get("Amount"): 0,
+                "amount": 0,
                 "predicted": True,
             }
         )

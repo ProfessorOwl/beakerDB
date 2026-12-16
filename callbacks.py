@@ -382,8 +382,7 @@ def get_callbacks(app):
         # Load all entries for the amount and put in the new amount
         if cache_amount:
             cache_amount = {
-                i["date"]: [i[i18n.get("Amount")], i["unit"]]
-                for i in cache_amount["new"]
+                i["date"]: [i["amount"], i["unit"]] for i in cache_amount["new"]
             }
         amount_history = functions.append_amount(
             barcode,
@@ -2185,7 +2184,7 @@ def get_callbacks(app):
 
         cache: dict = json.loads(cache_json)
         dates = [i["date"] for i in row_data]
-        blank_row = {"date": "", "Füllmenge": None, "unit": ""}
+        blank_row = {"date": "", "amount": None, "unit": ""}
 
         if selected_rows is None:
             selected_rows = []
@@ -2286,10 +2285,11 @@ def get_callbacks(app):
                 }
             }
         )
+        print(row_data)
 
         row_data_sorted = sorted(row_data, key=lambda i: i["date"])
 
-        sparkline_data = [i[i18n.get("Amount")] for i in row_data_sorted]
+        sparkline_data = [i["amount"] for i in row_data_sorted]
         is_add_disabled = (
             True if dates.count("") >= 2 or blank_row in row_data else False
         )

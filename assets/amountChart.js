@@ -29,7 +29,7 @@ dmcfuncs.formatNumber = function (value, { lang } = { "lang": "en" }) {
     return date;
 }
 
-dmcfuncs.chartTooltip = ({ label, payload }, { lang } = { "lang": "en" }) => {
+dmcfuncs.chartTooltip = ({ label, payload }, { lang, amountLabel } = { "lang": "en", "amountLabel": "Amount" }) => {
     if (!payload || payload.length === 0) return null;
 
     const isPredicted = payload[0]?.payload.predicted ?? false
@@ -72,7 +72,7 @@ dmcfuncs.chartTooltip = ({ label, payload }, { lang } = { "lang": "en" }) => {
                         React.createElement(
                             dmc.Text,
                             { fz: "sm" },
-                            item.name
+                            amountLabel
                         )
                     ),
                     React.createElement(

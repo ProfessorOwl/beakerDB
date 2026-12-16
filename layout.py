@@ -1077,7 +1077,7 @@ modal_linechart_amount = dmc.Grid(
                         id="chart_amount",
                         curveType="monotone",
                         dataKey="date",
-                        series=[{"name": i18n.get("Amount"), "color": "indigo"}],
+                        series=[{"name": "amount", "color": "indigo"}],
                         lineProps={
                             "isAnimationActive": True,
                             "animationDuration": 300,
@@ -1091,13 +1091,18 @@ modal_linechart_amount = dmc.Grid(
                             "domain": ["dataMin", "dataMax"],
                             "tickFormatter": {
                                 "function": "formatNumber",
-                                "options": {"lang": args.language},
+                                "options": {
+                                    "lang": args.language,
+                                },
                             },
                         },
                         tooltipProps={
                             "content": {
                                 "function": "chartTooltip",
-                                "options": {"lang": args.language},
+                                "options": {
+                                    "lang": args.language,
+                                    "amountLabel": i18n.get("Amount"),
+                                },
                             }
                         },
                     ),
@@ -1183,7 +1188,8 @@ modal_linechart_amount = dmc.Grid(
                                 "cellEditorPopup": True,
                             },
                             {
-                                "field": i18n.get("Amount"),
+                                "field": "amount",
+                                "headerName": i18n.get("Amount"),
                                 "sortable": True,
                                 "cellEditor": {
                                     "function": "AllFunctionalComponentEditors"
