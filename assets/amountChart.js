@@ -8,7 +8,7 @@ var dateParser = function (date, lang) {
 
     if (lang == "de") {
         const months = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
-        date = `${day}. ${months[monthInt]} ${year}`
+        date = `${day}. ${months[monthInt]} ${year}`
     }
 
     else {

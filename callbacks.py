@@ -2285,7 +2285,6 @@ def get_callbacks(app):
                 }
             }
         )
-        print(row_data)
 
         row_data_sorted = sorted(row_data, key=lambda i: i["date"])
 
