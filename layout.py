@@ -15,8 +15,6 @@ import components as comp
 from default_values import VERSION, DEFAULT_SETTINGS
 from i18n import i18n
 
-i18n.load_from_file("locales/de.yaml", "de")
-
 
 # NOTE - Monkey Patch markdown2dash to stop headings from generating an ID. Duplicate headings would cause an error otherwise.
 def heading(self, text: str, level: Literal[1, 2, 3, 4, 5, 6]):

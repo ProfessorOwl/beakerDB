@@ -1,13 +1,9 @@
-import dash_mantine_components as dmc
 from dash_iconify import DashIconify
-from i18n_modern import I18nModern
-import icons
-import functions
-from cli import args
+import dash_mantine_components as dmc
 
-i18n = I18nModern(args.language)
-i18n.load_from_file("locales/en.yaml", "en")
-i18n.load_from_file("locales/de.yaml", "de")
+import functions
+from i18n import i18n
+import icons
 
 
 class DateInput(dmc.DateInput):

@@ -25,7 +25,7 @@ from typing import TypedDict, Any, Literal
 import uuid
 
 from cli import args
-from default_values import DEFAULT_SETTINGS, TODAY, LANG, VERSION
+from default_values import DEFAULT_SETTINGS, TODAY, VERSION
 from i18n import i18n
 import icons
 import functions
@@ -2000,7 +2000,7 @@ def get_callbacks(app):
                     None,
                 )
             else:
-                functions.init_app(LANG)
+                functions.init_app(args.language)
 
             return no_update, no_update, no_update, None
 
@@ -2045,14 +2045,14 @@ def get_callbacks(app):
         if ctx.triggered_id == "backup_btn_yes":
             functions.backup_db()
             db.unlink()
-            functions.init_app(LANG)
+            functions.init_app(args.language)
 
             if mode == "import" and content != None:
                 db.write_bytes(content)
 
         elif ctx.triggered_id == "backup_btn_no":
             db.unlink()
-            functions.init_app(LANG)
+            functions.init_app(args.language)
 
             if mode == "import" and content != None:
                 db.write_bytes(content)
