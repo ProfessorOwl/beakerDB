@@ -3,12 +3,14 @@ import dash_mantine_components as dmc
 import dash_ag_grid as dag
 from dash_extensions import EventListener
 from dash_iconify import DashIconify
+import json
 from markdown2dash import parse
 from markdown2dash.src.renderer import DashRenderer
 from typing import Literal
 
 import icons
 import functions
+from cli import args
 import components as comp
 from default_values import VERSION, DEFAULT_SETTINGS
 from i18n import i18n
@@ -145,6 +147,15 @@ left_window = html.Div(
                     "field": "cas",
                     "headerName": i18n.get("CAS no."),
                     "sortable": True,
+                },
+                {
+                    "field": "predicted_empty",
+                    "headerName": i18n.get("Empty?"),
+                    "sortable": True,
+                    "comparator": {"function": "dateComparator"},
+                    "valueFormatter": {
+                        "function": f"formatNumber(params.value, {{lang: {json.dumps(args.language)}}})"
+                    },
                 },
             ],
             defaultColDef={
@@ -1066,7 +1077,7 @@ modal_linechart_amount = dmc.Grid(
                         id="chart_amount",
                         curveType="monotone",
                         dataKey="date",
-                        series=[{"name": i18n.get("Amount"), "color": "indigo"}],
+                        series=[{"name": "amount", "color": "indigo"}],
                         lineProps={
                             "isAnimationActive": True,
                             "animationDuration": 300,
@@ -1075,6 +1086,25 @@ modal_linechart_amount = dmc.Grid(
                         },
                         data=[],
                         h=400,
+                        xAxisProps={
+                            "type": "number",
+                            "domain": ["dataMin", "dataMax"],
+                            "tickFormatter": {
+                                "function": "formatNumber",
+                                "options": {
+                                    "lang": args.language,
+                                },
+                            },
+                        },
+                        tooltipProps={
+                            "content": {
+                                "function": "chartTooltip",
+                                "options": {
+                                    "lang": args.language,
+                                    "amountLabel": i18n.get("Amount"),
+                                },
+                            }
+                        },
                     ),
                 ]
             ),
@@ -1158,7 +1188,8 @@ modal_linechart_amount = dmc.Grid(
                                 "cellEditorPopup": True,
                             },
                             {
-                                "field": i18n.get("Amount"),
+                                "field": "amount",
+                                "headerName": i18n.get("Amount"),
                                 "sortable": True,
                                 "cellEditor": {
                                     "function": "AllFunctionalComponentEditors"

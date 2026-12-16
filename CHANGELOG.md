@@ -1,3 +1,14 @@
+## v1.2.0
+---
+## Features
+- Add prediction of when a chemical is empty (closes [#50](https://github.com/ProfessorOwl/beakerDB/issues/50))
+    - The main table contains this date as a new column to be able to sort entries
+    - The date is also displayed as a datapoint in the amount history chart
+- The data points in the amount history are now spaced correctly by their time difference
+
+## Known Bugs
+- The dates in the amount chart and the tooltip currently always fall back to their english default (see [#67](https://github.com/ProfessorOwl/beakerDB/issues/67))
+
 ## v1.1.8
 ---
 ## Features

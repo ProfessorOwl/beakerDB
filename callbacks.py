@@ -1,4 +1,4 @@
-from dash_iconify import DashIconify
+import base64
 from dash import (
     Input,
     Output,
@@ -13,20 +13,22 @@ from dash import (
     dcc,
 )
 from dash.exceptions import PreventUpdate
+from dash_iconify import DashIconify
+import dash_mantine_components as dmc
+import datetime as dt
+import time
 import json
 import pandas as pd
-import functions
-
-import uuid
-import base64
 from pathlib import Path
-import dash_mantine_components as dmc
 import platform
 from typing import TypedDict, Any, Literal
+import uuid
 
-import icons
-from i18n import i18n
+from cli import args
 from default_values import DEFAULT_SETTINGS, TODAY, LANG, VERSION
+from i18n import i18n
+import icons
+import functions
 
 
 class Detail(TypedDict):
@@ -86,7 +88,7 @@ def get_callbacks(app):
                 dict(): a dataframe converted to a dict via "records" orient
         """
 
-        return functions.get_main_table().to_dict("records")
+        return functions.get_main_table(args.language).to_dict("records")
 
     @app.callback(
         Output("input_barcode", "value"),
@@ -380,8 +382,7 @@ def get_callbacks(app):
         # Load all entries for the amount and put in the new amount
         if cache_amount:
             cache_amount = {
-                i["date"]: [i[i18n.get("Amount")], i["unit"]]
-                for i in cache_amount["new"]
+                i["date"]: [i["amount"], i["unit"]] for i in cache_amount["new"]
             }
         amount_history = functions.append_amount(
             barcode,
@@ -441,7 +442,7 @@ def get_callbacks(app):
             functions.Inventory,
         )
 
-        df = functions.get_main_table()
+        df = functions.get_main_table(args.language)
 
         return (df.to_dict("records"), messages, hide_sparkline, amount_data, None)
 
@@ -484,7 +485,7 @@ def get_callbacks(app):
 
             # Use the global dataframe, so that the table keeps changed after a pagerefresh or on another computer
             global df
-            df = functions.get_main_table()
+            df = functions.get_main_table(args.language)
             return (
                 df.to_dict("records"),
                 [
@@ -849,7 +850,7 @@ def get_callbacks(app):
         )
 
         global df  # Use the global dataframe, so that the table keeps changed after a pagerefresh or on another computer
-        df = functions.get_main_table()
+        df = functions.get_main_table(args.language)
         return (
             df.to_dict("records"),
             messages,
@@ -2063,7 +2064,7 @@ def get_callbacks(app):
         return (
             False,
             json.dumps(""),
-            functions.get_main_table().to_dict("records"),
+            functions.get_main_table(args.language).to_dict("records"),
         )
 
     @app.callback(
@@ -2072,6 +2073,7 @@ def get_callbacks(app):
         Output("amount_history_table", "rowData"),
         Output("cache_amount", "data", allow_duplicate=True),
         Output("amount_history_table", "columnDefs"),
+        Output("chart_amount", "referenceAreas"),
         Input("wrapper_sparkline_amount", "n_clicks"),
         State("cache_amount", "data"),
         State("main_table", "selectedRows"),
@@ -2089,16 +2091,23 @@ def get_callbacks(app):
             selected_rows (list[dict]): selected rows in the main table
 
         Returns:
-            tuple: 4 Outputs. Sets the property ``opened`` to ``True`` and outputs the data for the amount chart and the amount table. Saves the current data to ``cache_amount``
+            tuple: 6 Outputs
         """
+
         if cache_json != None:
             cache = json.loads(cache_json)
-            row_data = sorted(cache["new"], key=lambda i: i["date"])
+            row_data = cache["new"]
         else:
             barcode = selected_rows[0].get("barcode", "")
             row_data = functions.get_amount_chart_data(barcode)
 
-        row_data_sorted = sorted(row_data, key=lambda i: i["date"], reverse=True)
+        row_data_sorted = sorted(row_data or [], key=lambda i: i["date"], reverse=True)
+
+        row_data_unix = functions.convert_amount_date_to_unix(row_data_sorted)
+
+        reference_areas, row_data_unix = functions.extrapolate_amount_to_zero(
+            row_data_unix
+        )
 
         amount_history_table_column_defs = Patch()
         amount_history_table_column_defs[-1].update(
@@ -2122,10 +2131,11 @@ def get_callbacks(app):
 
         return (
             True,
-            row_data,
+            row_data_unix,
             row_data_sorted,
             json.dumps({"old": row_data_sorted, "new": row_data_sorted}),
             amount_history_table_column_defs,
+            reference_areas,
         )
 
     @app.callback(
@@ -2139,6 +2149,7 @@ def get_callbacks(app):
         Output("amount_history_table", "columnDefs", allow_duplicate=True),
         Output("amount_history_btn_add", "disabled"),
         Output("tooltip_amount_history_btn_add", "display"),
+        Output("chart_amount", "referenceAreas", allow_duplicate=True),
         Input("amount_history_btn_delete", "n_clicks"),
         Input("amount_history_btn_add", "n_clicks"),
         Input("amount_history_btn_reset", "n_clicks"),
@@ -2168,23 +2179,28 @@ def get_callbacks(app):
             cache_json (str): a string containg a dict on key "old" with the unchanged ``rowData`` and "new" with the new information
 
         Returns:
-            tuple: 10 Outputs
+            tuple: 11 Outputs
         """
 
         cache: dict = json.loads(cache_json)
         dates = [i["date"] for i in row_data]
-        blank_row = {"date": "", "Füllmenge": None, "unit": ""}
+        blank_row = {"date": "", "amount": None, "unit": ""}
 
         if selected_rows is None:
             selected_rows = []
 
         # Display a reference line at the selected date
         if selected_rows != [] and selected_rows is not None:
-            reference_lines = [
-                {
-                    "x": selected_rows[0]["date"],
-                }
-            ]
+            if selected_rows[0]["date"] != "":
+                reference_lines = [
+                    {
+                        "x": time.mktime(
+                            dt.date.fromisoformat(selected_rows[0]["date"]).timetuple()
+                        ),
+                    }
+                ]
+            else:
+                reference_lines = []
         else:
             reference_lines = []
 
@@ -2271,15 +2287,22 @@ def get_callbacks(app):
         )
 
         row_data_sorted = sorted(row_data, key=lambda i: i["date"])
-        sparkline_data = [i[i18n.get("Amount")] for i in row_data_sorted]
+
+        sparkline_data = [i["amount"] for i in row_data_sorted]
         is_add_disabled = (
             True if dates.count("") >= 2 or blank_row in row_data else False
         )
         display_tooltip_add = "block" if is_add_disabled else "none"
 
+        row_data_unix = functions.convert_amount_date_to_unix(row_data_sorted)
+
+        reference_areas, row_data_unix = functions.extrapolate_amount_to_zero(
+            row_data_unix
+        )
+
         return (
             row_data,
-            row_data_sorted,
+            row_data_unix,
             reference_lines,
             selected_rows,
             sparkline_data,
@@ -2288,6 +2311,7 @@ def get_callbacks(app):
             disabled_dates,
             is_add_disabled,
             display_tooltip_add,
+            reference_areas,
         )
 
     @app.callback(
@@ -2432,7 +2456,7 @@ def get_callbacks(app):
         # The left section of the input field is a tell that the archive is not enabled.
         # Otherwise it displays the archive icon
         if not left_section:
-            df = functions.get_main_table(is_archived=True)
+            df = functions.get_main_table(args.language, is_archived=True)
             return (
                 DashIconify(
                     icon=icons.archive,
@@ -2454,7 +2478,7 @@ def get_callbacks(app):
                 [{"barcode": ""}],
             )
         else:
-            df = functions.get_main_table()
+            df = functions.get_main_table(args.language)
             return (
                 None,
                 DashIconify(
@@ -2500,7 +2524,7 @@ def get_callbacks(app):
         # The button should then put the entry out of archive
         if left_section:
             functions.archive_row(barcode, False)
-            df = functions.get_main_table(is_archived=True)
+            df = functions.get_main_table(args.language, is_archived=True)
             message = [
                 dict(
                     title=i18n.get("Restored"),
@@ -2522,7 +2546,7 @@ def get_callbacks(app):
         # With no icon in left section, it should archive entries instead
         else:
             functions.archive_row(barcode, True)
-            df = functions.get_main_table()
+            df = functions.get_main_table(args.language)
             message = [
                 dict(
                     title=i18n.get("Archived"),
