@@ -78,3 +78,16 @@ dagfuncs.AllFunctionalComponentEditors = forwardRef(({ value, ...params }, ref) 
 });
 
 dagfuncs.formatNumber = dmcfuncs.formatNumber
+
+dagfuncs.dateComparator = function dateComparator(date1, date2, _, __, isInverted) {
+    if (date1 === null && date2 === null) {
+        return 0;
+    }
+    if (date1 === null) {
+        return isInverted ? -1 : 1
+    }
+    if (date2 === null) {
+        return isInverted ? 1 : -1;
+    }
+    return date1 - date2;
+}

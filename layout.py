@@ -152,6 +152,7 @@ left_window = html.Div(
                     "field": "predicted_empty",
                     "headerName": i18n.get("Empty?"),
                     "sortable": True,
+                    "comparator": {"function": "dateComparator"},
                     "valueFormatter": {
                         "function": f"formatNumber(params.value, {{lang: {json.dumps(args.language)}}})"
                     },
