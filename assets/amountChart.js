@@ -19,6 +19,9 @@ var dateParser = function (date, lang) {
 }
 
 dmcfuncs.formatNumber = function (value, { lang } = { "lang": "en" }) {
+    if (value === null || value === "") {
+        return null
+    }
 
     const s = new Date(value * 1000 + 86400000).toISOString();
     date = dateParser(s.split("T")[0], lang)

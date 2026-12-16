@@ -3,6 +3,7 @@ import dash_mantine_components as dmc
 import dash_ag_grid as dag
 from dash_extensions import EventListener
 from dash_iconify import DashIconify
+import json
 from markdown2dash import parse
 from markdown2dash.src.renderer import DashRenderer
 from typing import Literal
@@ -146,6 +147,14 @@ left_window = html.Div(
                     "field": "cas",
                     "headerName": i18n.get("CAS no."),
                     "sortable": True,
+                },
+                {
+                    "field": "predicted_empty",
+                    "headerName": i18n.get("Empty?"),
+                    "sortable": True,
+                    "valueFormatter": {
+                        "function": f"formatNumber(params.value, {{lang: {json.dumps(args.language)}}})"
+                    },
                 },
             ],
             defaultColDef={

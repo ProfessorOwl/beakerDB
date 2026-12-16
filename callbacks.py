@@ -2097,12 +2097,12 @@ def get_callbacks(app):
 
         if cache_json != None:
             cache = json.loads(cache_json)
-            row_data = sorted(cache["new"], key=lambda i: i["date"])
+            row_data = cache["new"]
         else:
             barcode = selected_rows[0].get("barcode", "")
             row_data = functions.get_amount_chart_data(barcode)
 
-        row_data_sorted = sorted(row_data, key=lambda i: i["date"], reverse=True)
+        row_data_sorted = sorted(row_data or [], key=lambda i: i["date"], reverse=True)
 
         row_data_unix = functions.convert_amount_date_to_unix(row_data_sorted)
 

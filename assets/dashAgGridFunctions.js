@@ -1,6 +1,6 @@
 var dagfuncs = (window.dashAgGridFunctions = window.dashAgGridFunctions || {});
-
-const {useRef, createElement, useEffect, useCallback, forwardRef, useMemo} = React
+var dmcfuncs = (window.dashMantineFunctions = window.dashMantineFunctions || {});
+const { useRef, createElement, useEffect, forwardRef, useMemo } = React
 
 dagfuncs.filterArray = function (array, condition, col = null) {
     newArray = array.filter((t) => condition.includes(t.value));
@@ -72,7 +72,9 @@ dagfuncs.AllFunctionalComponentEditors = forwardRef(({ value, ...params }, ref) 
             { ref: editorRef, tabIndex: 0 },
             createElement(window[comp['namespace']][comp['type']], { ...comp.props, setProps, value })
         ),
-    []);
+        []);
 
     return el;
 });
+
+dagfuncs.formatNumber = dmcfuncs.formatNumber

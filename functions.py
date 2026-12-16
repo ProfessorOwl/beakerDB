@@ -570,11 +570,6 @@ def get_main_table(
                 if extrapolated := extrapolate_amount_to_zero(data)[0]:
                     predicted_empty[i] = extrapolated[0]["x2"]
 
-    predicted_empty = [
-        unix_to_readable_date(i, lang) if i is not None else None
-        for i in predicted_empty
-    ]
-
     df.drop(columns="amount")
     df["predicted_empty"] = predicted_empty
 
