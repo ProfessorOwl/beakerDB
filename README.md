@@ -22,33 +22,6 @@
 > *beakerDB* is currently primarily to be used by one person at a time. This is because it uses SQLite as its database backend, which can sometimes cause errors when two people want to write to it at the same time. 
 > The easiest way to let multiple people use the same database at the moment is to put the project on a network drive or cloud, so everyone executing the project uses the same database. Your ``.venv`` folder should be kept locally, however!
 
-## Screenshots
-<div style="display: flex; gap: 20px">
-  <div style="flex: 1">
-
-### Full page
-![Full page preview](/../screenshots/full%20page.png "Full page preview")
-### New entry
-![New entry preview](/../screenshots/new%20entry.png "New entry preview")
-### Archive
-![Archive preview](/../screenshots/archive.png "Archive preview")
-
-  </div>
-  <div style="flex: 1">
-
-### Amount history
-![Amount history preview](/../screenshots/amount%20history.png "Amount history preview")
-### Masterdata
-![Masterdata preview](/../screenshots/masterdata.png "Masterdata preview")
-### Database search
-![Database search preview](/../screenshots/database%20search.png "Database search preview")
-### Settings
-![Settings preview](/../screenshots/settings.png "Settings preview")
-
-  </div>
-</div>
-
-
 ## Installation
 *beakerDB* is a Python application that runs a local webserver under `http://localhost:8050/` by default.
 
@@ -103,3 +76,25 @@ Don't forget to update the installed packages of your virtual environments, as t
     .\.venv\Scripts\Activate.ps1
     pip install -r requirements.txt
     ```
+
+## Screenshots
+### Full page
+![Full page preview](/../screenshots/full%20page.png "Full page preview")
+
+### New entry
+![New entry preview](/../screenshots/new%20entry.png "New entry preview")
+
+### Archive
+![Archive preview](/../screenshots/archive.png "Archive preview")
+
+### Amount history
+![Amount history preview](/../screenshots/amount%20history.png "Amount history preview")
+
+### Masterdata
+![Masterdata preview](/../screenshots/masterdata.png "Masterdata preview")
+
+### Database search
+![Database search preview](/../screenshots/database%20search.png "Database search preview")
+
+### Settings
+![Settings preview](/../screenshots/settings.png "Settings preview")
