@@ -801,6 +801,8 @@ def extrapolate_amount_to_zero(row_data: list[dict]) -> tuple:
         tuple: contains the ``referenceAreas`` list for the amount history chart and the ``rowData`` dict with the 0-point appended.
     """
 
+    if row_data == []:
+        return [], row_data
     last_highest_value = last_value = row_data[-1]
 
     for i in reversed(row_data):

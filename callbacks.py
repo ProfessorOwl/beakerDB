@@ -1,4 +1,5 @@
 import base64
+import collections
 from dash import (
     Input,
     Output,
@@ -2184,7 +2185,10 @@ def get_callbacks(app):
 
         cache: dict = json.loads(cache_json)
         dates = [i["date"] for i in row_data]
-        blank_row = {"date": "", "amount": None, "unit": ""}
+        unit_count = collections.Counter([i["unit"] for i in row_data])
+        most_frequent_unit = unit_count.most_common(1)[0][0]
+
+        blank_row = {"date": "", "amount": None, "unit": most_frequent_unit or ""}
 
         if selected_rows is None:
             selected_rows = []
