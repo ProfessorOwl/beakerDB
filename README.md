@@ -11,6 +11,7 @@
 - Quickly catalogue chemicals using a **barcode scanner** for searching and creating new entries
 - Run a **server** to give your group up-to-date information about chemicals that you have stored
 - Automatically set the **date of inspection** when changing or creating entries
+- Quickly **see when a chemical is going to be empty** when an entry decreases in amount over time
 - Make interval based **automatic backups** of the database
 - **Archive** chemicals that where sorted out or are empty, to keep a well documented history of all chemicals
 - Connect chemicals with a **safety sheet** from [GESTIS](https://gestis-database.dguv.de/)
@@ -18,11 +19,37 @@
 - **Track usage** of your chemicals using an editable usage history in a graph and a table 
 
 > [!NOTE]
-> *beakerDB* is currently primarily to be used by one person at a time. This is because it uses SQLite as its database backend, which can sometimes cause errors when to people want to write to it at the same time. 
+> *beakerDB* is currently primarily to be used by one person at a time. This is because it uses SQLite as its database backend, which can sometimes cause errors when two people want to write to it at the same time. 
 > The easiest way to let multiple people use the same database at the moment is to put the project on a network drive or cloud, so everyone executing the project uses the same database. Your ``.venv`` folder should be kept locally, however!
 
-## Installation
+## Screenshots
+<div style="display: flex; gap: 20px">
+  <div style="flex: 1">
 
+### Full page
+![Full page preview](/../screenshots/full%20page.png "Full page preview")
+### New entry
+![New entry preview](/../screenshots/new%20entry.png "New entry preview")
+### Archive
+![Archive preview](/../screenshots/archive.png "Archive preview")
+
+  </div>
+  <div style="flex: 1">
+
+### Amount history
+![Amount history preview](/../screenshots/amount%20history.png "Amount history preview")
+### Masterdata
+![Masterdata preview](/../screenshots/masterdata.png "Masterdata preview")
+### Database search
+![Database search preview](/../screenshots/database%20search.png "Database search preview")
+### Settings
+![Settings preview](/../screenshots/settings.png "Settings preview")
+
+  </div>
+</div>
+
+
+## Installation
 *beakerDB* is a Python application that runs a local webserver under `http://localhost:8050/` by default.
 
 ### Disclaimer
