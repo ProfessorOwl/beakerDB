@@ -18,7 +18,9 @@ var dateParser = function (date, lang) {
     return date
 }
 
-dmcfuncs.formatNumber = function (value, { lang } = { "lang": "en" }) {
+dmcfuncs.formatNumber = function (value, index, options) {
+    const lang = options?.lang || "en"
+
     if (value === null || value === "") {
         return null
     }
@@ -29,7 +31,10 @@ dmcfuncs.formatNumber = function (value, { lang } = { "lang": "en" }) {
     return date;
 }
 
-dmcfuncs.chartTooltip = ({ label, payload }, { lang, amountLabel } = { "lang": "en", "amountLabel": "Amount" }) => {
+dmcfuncs.chartTooltip = ({ label, payload }, _, options) => {
+    const lang = options?.lang || "en";
+    const amountLabel = options?.amountLabel || "Amount"
+
     if (!payload || payload.length === 0) return null;
 
     const isPredicted = payload[0]?.payload.predicted ?? false
@@ -51,7 +56,7 @@ dmcfuncs.chartTooltip = ({ label, payload }, { lang, amountLabel } = { "lang": "
                     fw: 500,
                     mb: 5,
                 },
-                `${isPredicted ? "(" : ""}${dmcfuncs.formatNumber(label, { lang })}${isPredicted ? ")" : ""}`
+                `${isPredicted ? "(" : ""}${dmcfuncs.formatNumber(label, 0, { lang: lang })}${isPredicted ? ")" : ""}`
             ),
             React.createElement(
                 dmc.Grid,

@@ -152,7 +152,7 @@ left_window = html.Div(
                     "sortable": True,
                     "comparator": {"function": "dateComparator"},
                     "valueFormatter": {
-                        "function": f"formatNumber(params.value, {{lang: {json.dumps(args.language)}}})"
+                        "function": f"formatNumber(params.value, 0, {{lang: {json.dumps(args.language)}}})"
                     },
                 },
             ],
