@@ -1122,7 +1122,7 @@ modal_linechart_amount = dmc.Grid(
                                 target="#amount_history_btn_add",
                                 id="tooltip_amount_history_btn_add",
                                 label=i18n.get(
-                                    "You cannot add new rows if the table contains a blank row or two rows with an empty date."
+                                    "You cannot add new rows if the table contains a row with no date and no value or if two rows have no date"
                                 ),
                                 display="none",
                                 multiline=True,
