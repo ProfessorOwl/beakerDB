@@ -112,7 +112,6 @@ def get_callbacks(app):
         Output("placeholder_entry", "display"),
         Output("wrapper_sparkline_amount", "hidden"),
         Output("sparkline_amount", "data"),
-        Output("cache_amount", "data"),
         Input("main_table", "selectedRows"),
     )
     def update_entry_data(rows: list[dict]) -> tuple:
@@ -122,7 +121,7 @@ def get_callbacks(app):
             rows (list[dict]): a dict containing every column name from ``main_table`` as a key and the value from the row as value
 
         Returns:
-            tuple: 21 Outputs
+            tuple: 20 Outputs
         """
 
         patched_input = Patch()
@@ -148,7 +147,6 @@ def get_callbacks(app):
             patched_input,
             "flex",
             True,
-            no_update,
             no_update,
         )
         if not rows:
@@ -212,7 +210,6 @@ def get_callbacks(app):
             "None",
             hide_sparkline,
             amount_values,
-            None,
         )
 
     @app.callback(
@@ -220,7 +217,6 @@ def get_callbacks(app):
         Output("notifications", "sendNotifications"),
         Output("wrapper_sparkline_amount", "hidden", allow_duplicate=True),
         Output("sparkline_amount", "data", allow_duplicate=True),
-        Output("cache_amount", "data", allow_duplicate=True),
         Input("btn_save_entry", "n_clicks"),
         State("input_name", "value"),
         State("input_barcode", "value"),
@@ -239,7 +235,6 @@ def get_callbacks(app):
         State("input_lastchecked", "value"),
         State("input_zvg", "value"),
         State("cache_settings", "data"),
-        State("cache_amount", "data"),
     )
     def save_entry(
         n_clicks: int,
@@ -260,7 +255,6 @@ def get_callbacks(app):
         lastchecked: str | None,
         zvg: str | None,
         cache_settings_json: str,
-        cache_amount_json: str | None,
     ) -> tuple:
         """Save every entry to the database and refresh ``main_table`` once ``btn_save_entry`` is clicked
 
@@ -283,10 +277,9 @@ def get_callbacks(app):
             lastchecked (str | None):
             zvg (str | None):
             cache_settings_json (str): cache used for the settings
-            cache_amount_json (str | None): cache used to store the amount history
 
         Returns:
-            tuple: 5 Outputs
+            tuple: 4 Outputs
         """
 
         # In case the fields are empty or "", set them to 0
@@ -298,11 +291,6 @@ def get_callbacks(app):
             room_id = 0
         if unit_id == None or "":
             unit_id = 0
-
-        if cache_amount_json is None:
-            cache_amount = None
-        else:
-            cache_amount = json.loads(cache_amount_json)
 
         messages = [
             dict(
@@ -380,17 +368,11 @@ def get_callbacks(app):
                 )
             )
 
-        # Load all entries for the amount and put in the new amount
-        if cache_amount:
-            cache_amount = {
-                i["date"]: [i["amount"], i["unit"]] for i in cache_amount["new"]
-            }
         amount_history = functions.append_amount(
             barcode,
             lastchecked,
             amount,
             functions.get_unit(int(unit_id)),
-            cache_amount,
         )
 
         hide_sparkline = True
@@ -445,7 +427,7 @@ def get_callbacks(app):
 
         df = functions.get_main_table(args.language)
 
-        return (df.to_dict("records"), messages, hide_sparkline, amount_data, None)
+        return (df.to_dict("records"), messages, hide_sparkline, amount_data)
 
     @app.callback(
         Output("main_table", "rowData", allow_duplicate=True),
@@ -2072,35 +2054,27 @@ def get_callbacks(app):
         Output("modal_linechart_amount", "opened"),
         Output("chart_amount", "data"),
         Output("amount_history_table", "rowData"),
-        Output("cache_amount", "data", allow_duplicate=True),
         Output("amount_history_table", "columnDefs"),
         Output("chart_amount", "referenceAreas"),
         Input("wrapper_sparkline_amount", "n_clicks"),
-        State("cache_amount", "data"),
         State("main_table", "selectedRows"),
     )
     def open_amount_chart(
         n_clicks: int,
-        cache_json: str | None,
         selected_rows: list[dict],
     ) -> tuple:
         """Open the modal to the amount chart
 
         Args:
             n_clicks (int): dummy input to trigger the callback when ``wrapper_sparkline_amount`` is clicked
-            cache_json (str): a string containg a dict on key "old" with the unchanged ``rowData`` and "new" with the new information
             selected_rows (list[dict]): selected rows in the main table
 
         Returns:
-            tuple: 6 Outputs
+            tuple: 5 Outputs
         """
 
-        if cache_json != None:
-            cache = json.loads(cache_json)
-            row_data = cache["new"]
-        else:
-            barcode = selected_rows[0].get("barcode", "")
-            row_data = functions.get_amount_chart_data(barcode)
+        barcode = selected_rows[0].get("barcode", "")
+        row_data = functions.get_amount_chart_data(barcode)
 
         row_data_sorted = sorted(row_data or [], key=lambda i: i["date"], reverse=True)
 
@@ -2134,10 +2108,22 @@ def get_callbacks(app):
             True,
             row_data_unix,
             row_data_sorted,
-            json.dumps({"old": row_data_sorted, "new": row_data_sorted}),
             amount_history_table_column_defs,
             reference_areas,
         )
+
+    @app.callback(
+        Output("sparkline_amount", "data", allow_duplicate=True),
+        Input("modal_linechart_amount", "opened"),
+        State("main_table", "selectedRows"),
+    )
+    def reset_amount_sparkline(opened: bool, selected_rows) -> list[dict]:
+        barcode = selected_rows[0].get("barcode", "")
+        row_data = functions.get_amount_chart_data(barcode)
+        row_data_sorted = sorted(row_data or [], key=lambda i: i["date"])
+        values = [i["amount"] for i in row_data_sorted]
+
+        return values
 
     @app.callback(
         Output("amount_history_table", "rowData", allow_duplicate=True),
@@ -2145,28 +2131,29 @@ def get_callbacks(app):
         Output("chart_amount", "referenceLines"),
         Output("amount_history_table", "selectedRows"),
         Output("sparkline_amount", "data", allow_duplicate=True),
-        Output("cache_amount", "data", allow_duplicate=True),
         Output("amount_history_text", "children"),
         Output("amount_history_table", "columnDefs", allow_duplicate=True),
         Output("amount_history_btn_add", "disabled"),
-        Output("tooltip_amount_history_btn_add", "display"),
         Output("chart_amount", "referenceAreas", allow_duplicate=True),
+        Output("notifications", "sendNotifications", allow_duplicate=True),
         Input("amount_history_btn_delete", "n_clicks"),
         Input("amount_history_btn_add", "n_clicks"),
         Input("amount_history_btn_reset", "n_clicks"),
+        Input("amount_history_btn_save", "n_clicks"),
         Input("amount_history_table", "selectedRows"),
         Input("amount_history_table", "cellValueChanged"),
         State("amount_history_table", "rowData"),
-        State("cache_amount", "data"),
+        State("main_table", "selectedRows"),
     )
     def amount_history_manage_rows(
         n_clicks_delete_row: int,
         n_clicks_add_row: int,
         n_clicks_reset: int,
-        selected_rows: list[dict],
+        n_clicks_save: int,
+        amount_selected_rows: list[dict],
         cell_value: list[CellValue],
         row_data: list[dict],
-        cache_json: str,
+        main_selected_rows: list[dict],
     ) -> tuple:
         """Manages the rows in the amount history window and syncs the selected rows with the graph.
 
@@ -2174,32 +2161,35 @@ def get_callbacks(app):
             n_clicks_delete_row (int): dummy input to fire when the button ``amount_history_btn_delete`` is clicked to delete a row
             n_clicks_add_row (int): dummy input to fire when the button ``amount_history_btn_add`` is clicked to add a row
             n_clicks_reset (int): dummy input to fire when the button ``amount_history_btn_reset`` is clicked to reset every editing on the table
-            selected_rows (list[dict]): the selected rows in the amount history table
+            n_clicks_save (int): dummy input to fire when the button ``amount_history_btn_save`` is clicked to save the history to the database
+            amount_selected_rows (list[dict]): the selected rows in the amount history table
             cell_value (list[CellValue]): the cell value, that was edited
             row_data (list[dict]): the complete rowData of the ``amount_history_table``
-            cache_json (str): a string containg a dict on key "old" with the unchanged ``rowData`` and "new" with the new information
+            main_selected_rows (list[dict]): the selected rows in the main table
 
         Returns:
-            tuple: 11 Outputs
+            tuple: 10 Outputs
         """
 
-        cache: dict = json.loads(cache_json)
+        barcode = main_selected_rows[0].get("barcode", "")
         dates = [i["date"] for i in row_data]
         unit_count = collections.Counter([i["unit"] for i in row_data])
         most_frequent_unit = unit_count.most_common(1)[0][0]
+        new_row = {"date": "", "amount": 0, "unit": most_frequent_unit or ""}
+        messages = []
 
-        blank_row = {"date": "", "amount": None, "unit": most_frequent_unit or ""}
-
-        if selected_rows is None:
-            selected_rows = []
+        if amount_selected_rows is None:
+            amount_selected_rows = []
 
         # Display a reference line at the selected date
-        if selected_rows != [] and selected_rows is not None:
-            if selected_rows[0]["date"] != "":
+        if amount_selected_rows != [] and amount_selected_rows is not None:
+            if amount_selected_rows[0]["date"] != "":
                 reference_lines = [
                     {
                         "x": time.mktime(
-                            dt.date.fromisoformat(selected_rows[0]["date"]).timetuple()
+                            dt.date.fromisoformat(
+                                amount_selected_rows[0]["date"]
+                            ).timetuple()
                         ),
                     }
                 ]
@@ -2209,67 +2199,72 @@ def get_callbacks(app):
             reference_lines = []
 
         if ctx.triggered_id == "amount_history_btn_delete":
-            # At the moment cache["new"] is the current state of the table
-            # This check is needed to not doubly remove a previously already removed row
-            if selected_rows != [] and selected_rows[0] in cache["new"]:
-                row_data.remove(selected_rows[0])
-                index = cache["new"].index(selected_rows[0])
-                cache.update({"new": row_data})
-
-                if len(row_data) == 0:
-                    raise PreventUpdate
-                elif index == len(row_data):
-                    index -= 1
-                selected_rows = [cache["new"][index]]
+            if amount_selected_rows != []:
+                row_data.remove(amount_selected_rows[0])
             else:
                 raise PreventUpdate
 
         if ctx.triggered_id == "amount_history_btn_reset":
-            row_data = cache["old"]
+            # row_data = cache["old"]
+            pass
 
         if ctx.triggered_id == "amount_history_btn_add":
             if dates.count("") >= 2:
                 pass
-            elif selected_rows and selected_rows[0] in row_data:
-                row_data.insert(row_data.index(selected_rows[0]) + 1, blank_row)
+            elif amount_selected_rows and amount_selected_rows[0] in row_data:
+                row_data.insert(row_data.index(amount_selected_rows[0]) + 1, new_row)
+                amount_selected_rows = [new_row]
             else:
-                row_data.insert(0, blank_row)
-
-            cache.update({"new": row_data})
+                row_data.insert(0, new_row)
+                amount_selected_rows = [new_row]
 
         if "amount_history_table.cellValueChanged" in ctx.triggered_prop_ids:
             if cell_value[0]["value"] is None:
                 row_data[cell_value[0]["rowIndex"]].update({"date": ""})
-            cache.update({"new": row_data})
+
+        row_data_sorted = sorted(row_data, key=lambda i: i["date"])
+
+        if ctx.triggered_id == "amount_history_btn_save":
+            amount_history = {
+                i["date"]: [i["amount"], i["unit"]] for i in row_data_sorted
+            }
+            functions.update_row(
+                barcode, ["amount"], [json.dumps(amount_history)], functions.Inventory
+            )
+            messages.append(
+                dict(
+                    title=i18n.get("Saved!"),
+                    message=i18n.get(
+                        "Amount history saved to database.",
+                    ),
+                    id=str(uuid.uuid4()),
+                    action="show",
+                    icon=DashIconify(
+                        color="black",
+                        height=24,
+                        icon=icons.check,
+                    ),
+                    bg="green.3",
+                    color="green.3",
+                )
+            )
 
         dates = [i["date"] for i in row_data]
 
-        # Find duplicate dates, so there are no duplicate keys when saving to the database
-        duplicate_dates = [i for i in set(dates) if dates.count(i) > 1]
-        if duplicate_dates != []:
-            dates_str = str(duplicate_dates)[1:-1].replace("'", '"')
-
-            if len(duplicate_dates) == 1:
-                text = i18n.get(
-                    "Date ${dates} is duplicate. Every date can only be used once. Remove or edit duplicates be able to close the window.",
-                    values={"dates": dates_str},
-                )
-            else:
-                text = i18n.get(
-                    "Dates ${dates} are duplicate. Every date can only be used once. Remove or edit duplicates to be able to close the window.",
-                    values={"dates": dates_str},
-                )
-
-            set_props(
-                "modal_linechart_amount",
-                {"closeOnClickOutside": False, "closeOnEscape": False},
+        # Prevent a new row with default date and amount to be added to the table, as this breaks the table
+        row_data_without_unit = [
+            {"date": i["date"], "amount": i["amount"]} for i in row_data
+        ]
+        new_row_without_unit = {"date": new_row["date"], "amount": new_row["amount"]}
+        if new_row_without_unit in row_data_without_unit:
+            is_add_disabled = True
+            text = i18n.get(
+                "You cannot add another row as long as a row with no date and amount ${amount} is present.",
+                values={"amount": new_row["amount"]},
             )
         else:
+            is_add_disabled = False
             text = None
-            set_props(
-                "modal_linechart_amount",
-                {"closeOnClickOutside": True, "closeOnEscape": True},
-            )
 
         # Disable already used dates in the dmc.DateInput from the first column
         disabled_dates = Patch()
@@ -2290,13 +2285,7 @@ def get_callbacks(app):
             }
         )
 
-        row_data_sorted = sorted(row_data, key=lambda i: i["date"])
-
         sparkline_data = [i["amount"] for i in row_data_sorted]
-        is_add_disabled = (
-            True if dates.count("") >= 2 or blank_row in row_data else False
-        )
-        display_tooltip_add = "block" if is_add_disabled else "none"
 
         row_data_unix = functions.convert_amount_date_to_unix(row_data_sorted)
 
@@ -2308,14 +2297,13 @@ def get_callbacks(app):
             row_data,
             row_data_unix,
             reference_lines,
-            selected_rows,
+            amount_selected_rows,
             sparkline_data,
-            json.dumps(cache),
             text,
             disabled_dates,
             is_add_disabled,
-            display_tooltip_add,
             reference_areas,
+            messages,
         )
 
     @app.callback(
