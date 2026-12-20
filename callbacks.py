@@ -2181,6 +2181,14 @@ def get_callbacks(app):
         if amount_selected_rows is None:
             amount_selected_rows = []
 
+        if ctx.triggered_id == "amount_history_btn_delete":
+            if amount_selected_rows != []:
+                index = row_data.index(amount_selected_rows[0])
+                row_data.remove(amount_selected_rows[0])
+                amount_selected_rows = [row_data[index]]
+            else:
+                raise PreventUpdate
+
         # Display a reference line at the selected date
         if amount_selected_rows != [] and amount_selected_rows is not None:
             if amount_selected_rows[0]["date"] != "":
@@ -2198,15 +2206,12 @@ def get_callbacks(app):
         else:
             reference_lines = []
 
-        if ctx.triggered_id == "amount_history_btn_delete":
-            if amount_selected_rows != []:
-                row_data.remove(amount_selected_rows[0])
-            else:
-                raise PreventUpdate
-
         if ctx.triggered_id == "amount_history_btn_reset":
-            # row_data = cache["old"]
-            pass
+            new_row_data = functions.get_amount_chart_data(barcode)
+            if new_row_data is not None:
+                row_data = new_row_data
+            else:
+                pass
 
         if ctx.triggered_id == "amount_history_btn_add":
             if dates.count("") >= 2:
