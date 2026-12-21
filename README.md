@@ -25,12 +25,13 @@
 ## Installation
 *beakerDB* is a Python application that runs a local webserver under `http://localhost:8050/` by default.
 
-### Disclaimer
-Because it was originally developed for a german group, the server starts by default in german. This can be changed temporarily by running the server as
-```bash
-python3 init.py -l en
-```
-or permanently by changing `LANG` in [`default_values.py`](https://github.com/ProfessorOwl/beakerDB/blob/main/default_values.py) to `"en"`
+> [!NOTE]
+>Because it was originally developed for a german group, the server starts by default in german. 
+> This can be changed temporarily by running the server as
+>```bash
+>python3 init.py -l en
+>```
+> or permanently by changing `LANG` in [`default_values.py`](https://github.com/ProfessorOwl/beakerDB/blob/main/default_values.py) to `"en"`
 
 ### Instructions
 1. The application uses Python 3.14. You can download Python here: https://www.python.org/downloads/.
