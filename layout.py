@@ -1232,7 +1232,7 @@ modal_linechart_amount = dmc.Stack(
                             dmc.Group(
                                 [
                                     comp.ButtonClicks(
-                                        "Save history to database",
+                                        i18n.get("Save history to database"),
                                         id="amount_history_btn_save",
                                         color="green",
                                         rightSection=DashIconify(icon=icons.save),
