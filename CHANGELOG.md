@@ -1,10 +1,13 @@
-## v1.2.0
+## v1.2.1
 ---
 ## Features
 - Add prediction of when a chemical is empty (closes [#50](https://github.com/ProfessorOwl/beakerDB/issues/50))
     - The main table contains this date as a new column to be able to sort entries
     - The date is also displayed as a datapoint in the amount history chart
 - The data points in the amount history are now spaced correctly by their time difference
+
+## Changes
+- The edited amount history now only gets saved when explicitly clicking the save button it in the amount history window
 
 ## v1.1.8
 ---
@@ -15,8 +18,8 @@
 ## v1.1.7
 ---
 ## Features
-- Adds better amount history management in a table beside the amount graph
-  - Previously saved amounts can be edited, new amounts added and old amounts deleted
+- Adds better amount history management via a table besides the amount graph
+  - Previously saved amounts can be edited or deleted and new amounts added 
   - Saves unit, value and date
   - Only enables one amount per day
 - The ReadMe now contains information about updating the app (closes [#47](https://github.com/ProfessorOwl/beakerDB/issues/47))
