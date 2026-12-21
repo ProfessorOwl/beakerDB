@@ -1,4 +1,13 @@
+import certifi
+import datetime as dt
+import dash_mantine_components as dmc
+from github import Github
+import json
+from os import PathLike
 import pandas as pd
+from pathlib import Path
+import platform
+import shutil
 from sqlalchemy import (
     create_engine,
     ForeignKey,
@@ -13,19 +22,14 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Session
 from sqlalchemy.engine import Engine
-from pathlib import Path
-from os import PathLike
+import time
+from typing import Literal
 
-import shutil
-import platform
-import datetime as dt
-import json
-import dash_mantine_components as dmc
-from github import Github
 import requests
-import certifi
+
 
 from i18n import i18n
+from cli import args
 
 engine = create_engine("sqlite:///current.sqlite")
 
@@ -529,7 +533,9 @@ def insert_masterdata_entry(
         session.close()
 
 
-def get_main_table(is_archived: bool = False) -> pd.DataFrame:
+def get_main_table(
+    lang: Literal["de", "en"], is_archived: bool = False
+) -> pd.DataFrame:
     """Returns the data for the main table via sql. ``is_archived`` filters for entries where column ``archived`` is ``True``
 
     Args:
@@ -537,7 +543,7 @@ def get_main_table(is_archived: bool = False) -> pd.DataFrame:
     """
 
     def query(is_archived: int):
-        return f"SELECT cas, name, formula, barcode, room, lastchecked FROM inventory INNER JOIN rooms ON inventory.room_id == rooms.room_id WHERE archived == {is_archived} "
+        return f"SELECT cas, name, formula, barcode, room, lastchecked, amount FROM inventory INNER JOIN rooms ON inventory.room_id == rooms.room_id WHERE archived == {is_archived} "
 
     if is_archived:
         df = pd.read_sql(
@@ -552,7 +558,74 @@ def get_main_table(is_archived: bool = False) -> pd.DataFrame:
             dtype_backend="pyarrow",
         )
 
+    # Build the column of dates when the chemicals should be empty.
+    predicted_empty = [None] * len(df.index)
+    for i in range(len(df.index)):
+        if isinstance(amount_json := df["amount"][i], str):
+            if amount_json != "":
+                amount = json.loads(amount_json)
+                data = convert_amount_history_to_row_data(amount)
+                data.sort(key=lambda i: i["date"])
+                data = convert_amount_date_to_unix(data)
+                if extrapolated := extrapolate_amount_to_zero(data)[0]:
+                    predicted_empty[i] = extrapolated[0]["x2"]
+
+    df.drop(columns="amount")
+    df["predicted_empty"] = predicted_empty
+
     return df
+
+
+def unix_to_readable_date(timestamp: float, lang: Literal["de", "en"]) -> str:
+    """Converts a unix timestamp to a readable string that displays the date depending on the locale.
+
+    Args:
+        timestamp (float): unix timestamp of the time to convert
+        lang (Literal["de", "en"]): language to which the timestamp should be converted to
+
+    Returns:
+        str: a string containing the converted timestamp, e.g. "4 Dec 2026"
+    """
+
+    date = dt.datetime.fromtimestamp(timestamp).strftime("%Y-%m-%d")
+    year, month, day = date.split("-")
+    month_int = int(month) - 1
+
+    if lang == "de":
+        months = [
+            "Jan",
+            "Feb",
+            "Mär",
+            "Apr",
+            "Mai",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Okt",
+            "Nov",
+            "Dez",
+        ]
+        date = f"{day}. {months[month_int]} {year}"
+
+    else:
+        months = [
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec",
+        ]
+        date = f"{day} {months[month_int]} {year}"
+
+    return date
 
 
 def get_existing_data(id: str) -> dict[str, str]:
@@ -650,7 +723,7 @@ def append_amount(
     return history
 
 
-def get_amount_chart_data(barcode: str) -> list[dict]:
+def get_amount_chart_data(barcode: str) -> list[dict] | None:
     """Returns the history of amount data for a ``dmc.LineChart`` component sorted by date
 
     Args:
@@ -660,23 +733,113 @@ def get_amount_chart_data(barcode: str) -> list[dict]:
         list[dict]: list of dicts containing each a date and amount to plot in the chart.
             Note that the amount is internationalised, so that it displays in the correct language.
     """
+
     with Session(engine) as session:
         stmt = select(Inventory.amount).where(Inventory.barcode == barcode)
-        amount_history = json.loads(session.scalars(stmt).one_or_none() or "")
+        item = session.scalars(stmt).one_or_none() or ""
+        amount_history = json.loads(item)
 
+    data = convert_amount_history_to_row_data(amount_history)
+
+    data.sort(key=lambda i: i["date"])
+    return data
+
+
+def convert_amount_history_to_row_data(amount_history: list | dict) -> list[dict]:
+    """Converts the amount to row data or chart data for the amount history modal .
+
+    Args:
+        amount_history (list | dict): the old format is a list with the date on index 0, the amount on index 1 and an optional unit on index 3. The new format is a dict with the dates as keys and a list with the amount on index 0 and the unit or an empty string on index 1
+
+    Returns:
+        list[dict]: a list containing dicts for the row or chart data of the amount history modal.
+    """
+
+    # Check if the amount format is in the list style of v1.0.2 or before. Convert it if necessary.
     if isinstance(amount_history, list):
         data = [
-            {"date": i[0], i18n.get("Amount"): i[1], "unit": i[2] if len(i) > 2 else ""}
+            {"date": i[0], "amount": i[1], "unit": i[2] if len(i) > 2 else ""}
             for i in amount_history
         ]
     else:
         data = [
-            {"date": k, i18n.get("Amount"): v[0], "unit": v[1]}
-            for k, v in amount_history.items()
+            {"date": k, "amount": v[0], "unit": v[1]} for k, v in amount_history.items()
         ]
-
-    data.sort(key=lambda i: i["date"])
     return data
+
+
+def convert_amount_date_to_unix(row_data: list[dict]) -> list[dict]:
+    """Converts the ``rowData`` object from the amount history table so that the ``date`` items only contain unix timecodes. It skips dates with empty strings.
+
+    Args:
+        row_data (list[dict]): ``rowData`` dict from the amount history table.
+
+    Returns:
+        list[dict]: ``rowData`` dict with every date as unix style timecode. Doesn't contain dates with empty strings.
+    """
+
+    new_data = [
+        {
+            **item,
+            "date": time.mktime(dt.date.fromisoformat(item["date"]).timetuple()),
+        }
+        for item in row_data
+        if item.get("date") != ""
+    ]
+    new_data.sort(key=lambda i: i["date"])
+
+    return new_data
+
+
+def extrapolate_amount_to_zero(row_data: list[dict]) -> tuple:
+    """Extrapolates the given ``row_data`` containing the amount history. Returns a ``referenceAreas`` list for a ``dmc.LineChart`` component that shows the predicted area and returns the ``row_data`` with the coordinate appended for when the amount reaches 0.
+
+    Args:
+        row_data (list[dict]): ``rowData`` dict from the amount history table. The date must be in unix format.
+
+    Returns:
+        tuple: contains the ``referenceAreas`` list for the amount history chart and the ``rowData`` dict with the 0-point appended.
+    """
+
+    if row_data == []:
+        return [], row_data
+    last_highest_value = last_value = row_data[-1]
+
+    for i in reversed(row_data):
+        if i["amount"] is None:
+            continue
+        if last_highest_value["amount"] is None:
+            continue
+
+        if i["amount"] >= last_highest_value["amount"]:
+            last_highest_value = i
+        else:
+            break
+
+    if last_highest_value["amount"] == last_value["amount"]:
+        reference_areas = []
+    else:
+        # equation for linear function: y = mx + b <=> x = (y-b) / m
+        m = (last_value["amount"] - last_highest_value["amount"]) / (
+            last_value["date"] - last_highest_value["date"]
+        )
+        reference_areas = [
+            {
+                "x1": last_value["date"],
+                "x2": -last_value["amount"] / m + last_value["date"],
+                "color": "red.3",
+                "label": i18n.get("Prediction"),
+            }
+        ]
+        row_data.append(
+            {
+                "date": reference_areas[0]["x2"],
+                "amount": 0,
+                "predicted": True,
+            }
+        )
+
+    return reference_areas, row_data
 
 
 def get_unit(id: int) -> str:

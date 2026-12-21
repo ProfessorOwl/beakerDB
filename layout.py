@@ -3,15 +3,25 @@ import dash_mantine_components as dmc
 import dash_ag_grid as dag
 from dash_extensions import EventListener
 from dash_iconify import DashIconify
-
+import json
+from markdown2dash import parse
+from markdown2dash.src.renderer import DashRenderer
+from typing import Literal
 
 import icons
 import functions
+from cli import args
 import components as comp
 from default_values import VERSION, DEFAULT_SETTINGS
 from i18n import i18n
 
-i18n.load_from_file("locales/de.yaml", "de")
+
+# NOTE - Monkey Patch markdown2dash to stop headings from generating an ID. Duplicate headings would cause an error otherwise.
+def heading(self, text: str, level: Literal[1, 2, 3, 4, 5, 6]):
+    return dmc.Title(text, order=level)
+
+
+DashRenderer.heading = heading.__get__(DashRenderer)
 
 # left part of the screen which contains the button row at the top and the main table beneath it
 left_window = html.Div(
@@ -135,6 +145,15 @@ left_window = html.Div(
                     "field": "cas",
                     "headerName": i18n.get("CAS no."),
                     "sortable": True,
+                },
+                {
+                    "field": "predicted_empty",
+                    "headerName": i18n.get("Empty?"),
+                    "sortable": True,
+                    "comparator": {"function": "dateComparator"},
+                    "valueFormatter": {
+                        "function": f"formatNumber(params.value, 0, {{lang: {json.dumps(args.language)}}})"
+                    },
                 },
             ],
             defaultColDef={
@@ -851,6 +870,15 @@ modal_settings = dmc.Stack(
                 dmc.Title(i18n.get("Settings"), order=2),
                 dmc.Group(
                     [
+                        comp.ActionIconClicks(
+                            DashIconify(icon=icons.information, height=24),
+                            id="button_update_history",
+                            variant="light",
+                        ),
+                        dmc.Tooltip(
+                            label=i18n.get("Changelog"),
+                            target="#button_update_history",
+                        ),
                         comp.Version(VERSION).text(),
                         comp.Version(VERSION).badge(),
                     ],
@@ -1037,158 +1065,187 @@ modal_confirm_backup = dmc.Stack(
     ]
 )
 
-modal_linechart_amount = dmc.Grid(
+modal_linechart_amount = dmc.Stack(
     [
-        dmc.GridCol(
-            dmc.Stack(
-                [
-                    dmc.Title(i18n.get("History"), order=2),
-                    dmc.LineChart(
-                        id="chart_amount",
-                        curveType="monotone",
-                        dataKey="date",
-                        series=[{"name": i18n.get("Amount"), "color": "indigo"}],
-                        lineProps={
-                            "isAnimationActive": True,
-                            "animationDuration": 300,
-                            "animationEasing": "ease-in-out",
-                            "animationBegin": 200,
-                        },
-                        data=[],
-                        h=400,
-                    ),
-                ]
-            ),
-            span=7,
-        ),
-        dmc.GridCol(
-            dmc.Stack(
-                [
-                    dmc.Group(
+        dmc.Grid(
+            [
+                dmc.GridCol(
+                    dmc.Stack(
                         [
-                            comp.ButtonClicks(
-                                i18n.get("Add row"),
-                                id="amount_history_btn_add",
-                                rightSection=DashIconify(icon=icons.add, height=20),
+                            dmc.Title(i18n.get("History"), order=2),
+                            dmc.LineChart(
+                                id="chart_amount",
+                                curveType="monotone",
+                                dataKey="date",
+                                series=[{"name": "amount", "color": "indigo"}],
+                                lineProps={
+                                    "isAnimationActive": True,
+                                    "animationDuration": 300,
+                                    "animationEasing": "ease-in-out",
+                                    "animationBegin": 200,
+                                },
+                                data=[],
+                                h=400,
+                                xAxisProps={
+                                    "type": "number",
+                                    "domain": ["dataMin", "dataMax"],
+                                    "tickFormatter": {
+                                        "function": "formatNumber",
+                                        "options": {
+                                            "lang": args.language,
+                                        },
+                                    },
+                                },
+                                tooltipProps={
+                                    "content": {
+                                        "function": "chartTooltip",
+                                        "options": {
+                                            "lang": args.language,
+                                            "amountLabel": i18n.get("Amount"),
+                                        },
+                                    }
+                                },
                             ),
-                            dmc.Tooltip(
-                                target="#amount_history_btn_add",
-                                id="tooltip_amount_history_btn_add",
-                                label=i18n.get(
-                                    "You cannot add new rows if the table contains a blank row or two rows with an empty date."
-                                ),
-                                display="none",
-                                multiline=True,
-                                w=250,
+                            dmc.Text(
+                                id="amount_history_text",
+                                c="var(--mantine-color-error)",
                             ),
-                            comp.ButtonClicks(
-                                i18n.get("Reset changes"),
-                                id="amount_history_btn_reset",
-                                color="grey",
-                                rightSection=DashIconify(icon=icons.refresh, height=20),
-                            ),
-                            comp.ActionIconClicks(
-                                DashIconify(icon=icons.delete, height=20),
-                                id="amount_history_btn_delete",
-                                color="red",
-                                h=36,
-                                w=36,
-                            ),
-                        ],
-                        justify="flex-end",
+                        ]
                     ),
-                    dag.AgGrid(
-                        id="amount_history_table",
-                        dashGridOptions={
-                            "theme": {
-                                "function": "themeQuartz.withParams({fontFamily: 'Lexend'})"
-                            },
-                            "autoSizeStrategy": {
-                                "type": "fitCellContents",
-                                "scaleUpToFitGridWidth": True,
-                            },
-                            "suppressScrollOnNewData": True,
-                            "suppressFieldDotNotation": True,
-                            "rowSelection": {
-                                "mode": "singleRow",
-                                "enableClickSelection": True,
-                                "checkboxes": False,
-                            },
-                        },
-                        defaultColDef={"editable": True},
-                        columnDefs=[
-                            {
-                                "field": "date",
-                                "sortable": True,
-                                "headerName": i18n.get("Date"),
-                                "cellEditor": {
-                                    "function": "AllFunctionalComponentEditors"
-                                },
-                                "cellEditorParams": {
-                                    "component": dmc.DateInput(
-                                        valueFormat="YYYY-MM-DD",
-                                        firstDayOfWeek=1,
-                                        monthLabelFormat="MMMM",
-                                        monthsListFormat="MMM",
-                                        weekdayFormat="dd",
-                                        highlightToday=True,
-                                        clearable=True,
-                                    ),
-                                },
-                                # cellEditorPopup: True is mandatory so that the selector doesn't clip the cell
-                                "cellEditorPopup": True,
-                            },
-                            {
-                                "field": i18n.get("Amount"),
-                                "sortable": True,
-                                "cellEditor": {
-                                    "function": "AllFunctionalComponentEditors"
-                                },
-                                "cellEditorParams": {
-                                    "component": dmc.NumberInput(
-                                        decimalSeparator=",",
-                                        allowNegative=False,
-                                        allowedDecimalSeparators=[",", "."],
-                                        hideControls=True,
-                                        variant="unstyled",
-                                        bg="rgba(255, 255, 255, 0)",
-                                        bd=0,
-                                        px=15,
-                                    ),
-                                },
-                            },
-                            {
-                                "field": "unit",
-                                "sortable": True,
-                                "headerName": i18n.get("Unit"),
-                                "cellEditor": {
-                                    "function": "AllFunctionalComponentEditors"
-                                },
-                                "cellEditorParams": {
-                                    "component": dmc.Select(
-                                        data=functions.generate_select_data(
-                                            functions.Units,
-                                            [
-                                                "unit",
-                                                "unit",
-                                            ],
+                    span=7,
+                ),
+                dmc.GridCol(
+                    dmc.Stack(
+                        [
+                            dmc.Group(
+                                [
+                                    comp.ButtonClicks(
+                                        i18n.get("Add row"),
+                                        id="amount_history_btn_add",
+                                        rightSection=DashIconify(
+                                            icon=icons.add, height=20
                                         ),
-                                        variant="unstyled",
-                                        bd=0,
-                                        pl=15,
                                     ),
+                                    comp.ButtonClicks(
+                                        i18n.get("Reset changes"),
+                                        id="amount_history_btn_reset",
+                                        color="grey",
+                                        rightSection=DashIconify(
+                                            icon=icons.refresh, height=20
+                                        ),
+                                    ),
+                                    comp.ActionIconClicks(
+                                        DashIconify(icon=icons.delete, height=20),
+                                        id="amount_history_btn_delete",
+                                        color="red",
+                                        h=36,
+                                        w=36,
+                                    ),
+                                ],
+                                justify="flex-end",
+                            ),
+                            dag.AgGrid(
+                                id="amount_history_table",
+                                dashGridOptions={
+                                    "theme": {
+                                        "function": "themeQuartz.withParams({fontFamily: 'Lexend'})"
+                                    },
+                                    "autoSizeStrategy": {
+                                        "type": "fitCellContents",
+                                        "scaleUpToFitGridWidth": True,
+                                    },
+                                    "suppressScrollOnNewData": True,
+                                    "suppressFieldDotNotation": True,
+                                    "rowSelection": {
+                                        "mode": "singleRow",
+                                        "enableClickSelection": True,
+                                        "checkboxes": False,
+                                    },
                                 },
-                            },
-                        ],
+                                defaultColDef={"editable": True},
+                                columnDefs=[
+                                    {
+                                        "field": "date",
+                                        "sortable": True,
+                                        "headerName": i18n.get("Date"),
+                                        "cellEditor": {
+                                            "function": "AllFunctionalComponentEditors"
+                                        },
+                                        "cellEditorParams": {
+                                            "component": dmc.DateInput(
+                                                valueFormat="YYYY-MM-DD",
+                                                firstDayOfWeek=1,
+                                                monthLabelFormat="MMMM",
+                                                monthsListFormat="MMM",
+                                                weekdayFormat="dd",
+                                                highlightToday=True,
+                                                clearable=True,
+                                            ),
+                                        },
+                                        # cellEditorPopup: True is mandatory so that the selector doesn't clip the cell
+                                        "cellEditorPopup": True,
+                                    },
+                                    {
+                                        "field": "amount",
+                                        "headerName": i18n.get("Amount"),
+                                        "sortable": True,
+                                        "cellEditor": {
+                                            "function": "AllFunctionalComponentEditors"
+                                        },
+                                        "cellEditorParams": {
+                                            "component": dmc.NumberInput(
+                                                decimalSeparator=",",
+                                                allowNegative=False,
+                                                allowedDecimalSeparators=[",", "."],
+                                                hideControls=True,
+                                                variant="unstyled",
+                                                bg="rgba(255, 255, 255, 0)",
+                                                bd=0,
+                                                px=15,
+                                            ),
+                                        },
+                                    },
+                                    {
+                                        "field": "unit",
+                                        "sortable": True,
+                                        "headerName": i18n.get("Unit"),
+                                        "cellEditor": {
+                                            "function": "AllFunctionalComponentEditors"
+                                        },
+                                        "cellEditorParams": {
+                                            "component": dmc.Select(
+                                                data=functions.generate_select_data(
+                                                    functions.Units,
+                                                    [
+                                                        "unit",
+                                                        "unit",
+                                                    ],
+                                                ),
+                                                variant="unstyled",
+                                                bd=0,
+                                                pl=15,
+                                            ),
+                                        },
+                                    },
+                                ],
+                            ),
+                            dmc.Group(
+                                [
+                                    comp.ButtonClicks(
+                                        i18n.get("Save history to database"),
+                                        id="amount_history_btn_save",
+                                        color="green",
+                                        rightSection=DashIconify(icon=icons.save),
+                                        w="min-content",
+                                    ),
+                                ],
+                                justify="flex-end",
+                            ),
+                        ]
                     ),
-                    dmc.Text(
-                        id="amount_history_text",
-                        c="var(--mantine-color-error)",
-                        h=100,
-                    ),
-                ]
-            ),
-            span=5,
+                    span=5,
+                ),
+            ]
         ),
     ]
 )
@@ -1238,14 +1295,20 @@ modal_confirm_delete = dmc.Stack(
         ),
     ]
 )
+with open("CHANGELOG.md") as f:
+    md = f.read()
 
+modal_update_history = dmc.Stack(
+    [dmc.Title(i18n.get("Changelog")), dmc.ScrollAreaAutosize(parse(md), mah="80vh")],  # type: ignore
+    px="xl",
+)
 
 mantine_provider = dmc.MantineProvider(
     [
-        dcc.Store(id="cache_amount"),
         dcc.Store(id="cache_masterdata"),
         dcc.Store(id="cache_settings", storage_type="local"),
         dcc.Store(id="cache_current_database"),
+        dcc.Store(id="cache_version", storage_type="local"),
         dcc.Interval(
             id="interval_backup_frequency",
             disabled=True,
@@ -1328,6 +1391,14 @@ mantine_provider = dmc.MantineProvider(
         dmc.Modal(
             modal_confirm_delete,
             id="modal_confirm_delete",
+            centered=True,
+            withCloseButton=False,
+            opened=False,
+        ),
+        dmc.Modal(
+            modal_update_history,
+            id="modal_update_history",
+            size="85%",
             centered=True,
             withCloseButton=False,
             opened=False,
